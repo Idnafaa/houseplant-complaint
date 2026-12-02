@@ -1,68 +1,51 @@
 #!/usr/bin/env python3
-"""The Houseplant's Complaint, One Line.
+"""One-line complaint from a houseplant to its owner.
 
-A houseplant texts its owner after a week without water. The plant has
-spent seven days watching the owner carry glass after glass past its
-pot — eleven refills from a sink two feet away — while its own soil
-cracked. It finally says so, deadpan, in a single sentence: an
-accusation, not a plea, with the strongest word saved for last.
+The plant has gone a week without water while its owner kept refilling
+a bottle from the sink two feet away. It answers back in a single
+deadpan sentence, saving its strongest word for the end.
 
-This program writes exactly that one text to /output/entry.txt, where the
-competition gate and judge read it.
+The program's only job is to place that sentence in the file the
+competition gate reads.
 """
 
 import os
-import sys
 
-# The plant's text: 20 words, 104 characters, one sentence.
-COMPLAINT = (
+LINE = (
     "I have watched you refill your water bottle eleven times "
     "this week from the sink two feet from my grave."
 )
 
-MAX_CHARS = 140
-MAX_WORDS = 20
-
-
-def check_line(text: str) -> str:
-    """Return the line, refusing anything the gate would reject."""
-    text = text.strip()
-    if not text:
-        raise ValueError("entry must not be empty")
-    if len(text) > MAX_CHARS:
-        raise ValueError(f"entry is {len(text)} chars, over the {MAX_CHARS} cap")
-    if len(text.split()) > MAX_WORDS:
-        raise ValueError("entry is over the 20-word cap")
-    if text.count(".") != 1 or not text.endswith("."):
-        raise ValueError("entry must be exactly one sentence")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
-        raise ValueError("entry must not contain control characters")
-    return text
-
 
 def output_dir() -> str:
-    """Where entry.txt goes: the kit's dir first, then /output."""
-    return (
-        os.environ.get("MAKEFUN_OUTPUT_DIR")
-        or os.environ.get("OUTPUT_DIR")
-        or "/output"
-    )
+    """Honour the harness output override, defaulting to /output."""
+    for name in ("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR"):
+        value = os.environ.get(name)
+        if value:
+            return value
+    return "/output"
 
 
-def main() -> int:
-    try:
-        line = check_line(COMPLAINT)
-    except ValueError as err:
-        print(f"invalid entry: {err}", file=sys.stderr)
-        return 1
+def check(line: str) -> None:
+    """Refuse to write anything the gate would reject."""
+    text = line.strip()
+    if not 1 <= len(text) <= 140:
+        raise ValueError(f"line is {len(text)} chars, gate allows 1-140")
+    words = text.split()
+    if len(words) > 20:
+        raise ValueError(f"line is {len(words)} words, gate allows at most 20")
+    if text.count(".") != 1 or not text.endswith("."):
+        raise ValueError("line must be exactly one sentence")
+
+
+def main() -> None:
+    check(LINE)
     directory = output_dir()
     os.makedirs(directory, exist_ok=True)
     path = os.path.join(directory, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(line)
-    print(f"wrote {len(line)} characters, {len(line.split())} words to {path}")
-    return 0
+        handle.write(LINE + "\n")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
